@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "thesis_figures"
+FIGURE_SCALE = 1.0
+FONT_SCALE = 1.0
 SITES = ["milimani", "utumbi", "nursery"]
 SITE_LABELS = {
     "milimani": "Milimani",
@@ -105,11 +108,11 @@ def _style() -> None:
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 9,
-            "axes.titlesize": 10,
-            "axes.labelsize": 9,
-            "xtick.labelsize": 8,
-            "ytick.labelsize": 8,
+            "font.size": _font_size(9),
+            "axes.titlesize": _font_size(10),
+            "axes.labelsize": _font_size(9),
+            "xtick.labelsize": _font_size(8),
+            "ytick.labelsize": _font_size(8),
             "axes.spines.top": False,
             "axes.spines.right": False,
             "figure.facecolor": "white",
@@ -117,6 +120,14 @@ def _style() -> None:
             "savefig.facecolor": "white",
         }
     )
+
+
+def _font_size(size: float) -> float:
+    return size * FONT_SCALE
+
+
+def _figure_size(width: float, height: float) -> tuple[float, float]:
+    return width * FIGURE_SCALE, height * FIGURE_SCALE
 
 
 def _p_label(p: float) -> str:
@@ -134,7 +145,7 @@ def plot_data_coverage() -> None:
     if int(counts.to_numpy().sum()) != 46:
         raise ValueError("Expected 46 unique BRUVs videos in the data-coverage overview")
 
-    fig, ax = plt.subplots(figsize=(13.0, 3.7))
+    fig, ax = plt.subplots(figsize=_figure_size(13.0, 3.7))
     y_positions = list(reversed(range(len(SITES))))
     for y, site in zip(y_positions, SITES):
         site_total = int(counts.loc[site].sum())
@@ -150,10 +161,10 @@ def plot_data_coverage() -> None:
                     linewidth=1.1,
                     zorder=3,
                 )
-                ax.text(x, y, str(n), ha="center", va="center", color="white", fontsize=8, fontweight="bold", zorder=4)
+                ax.text(x, y, str(n), ha="center", va="center", color="white", fontsize=_font_size(8), fontweight="bold", zorder=4)
             else:
-                ax.text(x, y, "–", ha="center", va="center", color="#C4C4C4", fontsize=11)
-        ax.text(len(OVERVIEW_BAITS) - 0.12, y, f"n = {site_total}", ha="left", va="center", fontsize=9, fontweight="bold")
+                ax.text(x, y, "–", ha="center", va="center", color="#C4C4C4", fontsize=_font_size(11))
+        ax.text(len(OVERVIEW_BAITS) - 0.12, y, f"n = {site_total}", ha="left", va="center", fontsize=_font_size(9), fontweight="bold")
 
     ax.set_xlim(-0.55, len(OVERVIEW_BAITS) + 0.55)
     ax.set_ylim(-0.6, len(SITES) - 0.4)
@@ -176,7 +187,7 @@ def plot_data_coverage() -> None:
         loc="upper right",
         bbox_to_anchor=(1, 1.19),
     )
-    fig.text(0.01, 0.01, "Each circle is a deployed treatment; the number inside is the video count. Circle size also scales with n.", fontsize=8, color="#555555")
+    fig.text(0.01, 0.01, "Each circle is a deployed treatment; the number inside is the video count. Circle size also scales with n.", fontsize=_font_size(8), color="#555555")
     fig.tight_layout(rect=(0, 0.07, 1, 0.98))
     fig.savefig(OUT / "figure10_data_coverage.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -195,7 +206,7 @@ def plot_behavior_overview() -> None:
     groups = ["control", "algae", "fish"]
     group_labels = {"control": "Control", "algae": "Macroalgal", "fish": "Fish-based"}
     rng = np.random.default_rng(20261217)
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 6.8), squeeze=False, sharey="row")
+    fig, axes = plt.subplots(2, 3, figsize=_figure_size(13.2, 6.8), squeeze=False, sharey="row")
 
     for row, (metric, ylabel) in enumerate(panels):
         max_value = float(data[metric].max())
@@ -222,7 +233,7 @@ def plot_behavior_overview() -> None:
                     ax.hlines(float(np.median(values)), x - 0.19, x + 0.19, color="#222222", linewidth=1.5, zorder=4)
             ax.set_title(SITE_LABELS[site], color=SITE_COLORS[site], fontweight="bold")
             ax.set_xticks(range(len(groups)), tick_labels)
-            ax.tick_params(axis="x", labelsize=7, length=0, pad=6)
+            ax.tick_params(axis="x", labelsize=_font_size(7), length=0, pad=6)
             ax.set_xlim(-0.5, len(groups) - 0.5)
             ax.set_ylim(-0.5, upper)
             ax.grid(axis="y", color="#E6E6E6", linewidth=0.7)
@@ -237,7 +248,7 @@ def plot_behavior_overview() -> None:
         0.01,
         "Each point is one video; black bars show medians. Bait types are pooled into classes; controls remain separate. No inferential tests are shown.",
         ha="center",
-        fontsize=8,
+        fontsize=_font_size(8),
         color="#555555",
     )
     fig.tight_layout(rect=(0, 0.045, 1, 1), h_pad=1.25, w_pad=0.8)
@@ -263,7 +274,7 @@ def plot_herbivore_profile() -> None:
     if np.isnan(matrix).any() or np.any(counts == 0):
         raise ValueError("Expected observations for every herbivore family, site, and bait class")
 
-    fig, ax = plt.subplots(figsize=(12.8, 4.4))
+    fig, ax = plt.subplots(figsize=_figure_size(12.8, 4.4))
     image = ax.imshow(matrix, cmap="YlGnBu", vmin=0, vmax=float(matrix.max()), aspect="auto")
     family_labels = [label.replace(" (", "\n(") for _, label in FAMILIES]
     tick_labels = [
@@ -289,12 +300,12 @@ def plot_herbivore_profile() -> None:
                 ha="center",
                 va="center",
                 color="white" if value >= threshold else "#24313B",
-                fontsize=8,
+                fontsize=_font_size(8),
                 fontweight="bold",
             )
     colorbar = fig.colorbar(image, ax=ax, fraction=0.025, pad=0.025)
     colorbar.set_label("Median MaxN per video")
-    fig.text(0.01, 0.01, "Cells show the median MaxN and number of videos for each a priori herbivore family.", fontsize=8, color="#555555")
+    fig.text(0.01, 0.01, "Cells show the median MaxN and number of videos for each a priori herbivore family.", fontsize=_font_size(8), color="#555555")
     fig.tight_layout(rect=(0, 0.06, 0.94, 1))
     fig.savefig(OUT / "figure12_herbivore_profile.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -310,7 +321,7 @@ def plot_community_tests() -> None:
     dispersion_p = dispersion.set_index("standort")["p_value"].to_dict()
     dispersion_q = dispersion.set_index("standort")["q_value_bh"].to_dict()
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.0), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=_figure_size(12.8, 4.0), sharey=True)
     panels = [
         ("PERMANOVA", permanova, "Raw p-value"),
         ("PERMDISP", dispersion_p, "Raw p-value"),
@@ -324,7 +335,7 @@ def plot_community_tests() -> None:
             label = f"p = {_p_label(p)}"
             if title == "PERMDISP":
                 label += f"\nqBH = {_p_label(float(dispersion_q[site]))}"
-            ax.annotate(label, (x, y), xytext=(0, 9), textcoords="offset points", ha="center", va="bottom", fontsize=8)
+            ax.annotate(label, (x, y), xytext=(0, 9), textcoords="offset points", ha="center", va="bottom", fontsize=_font_size(8))
         ax.set_title(title, fontweight="bold")
         ax.set_xticks(range(len(SITES)), [SITE_LABELS[s] for s in SITES])
         ax.set_ylabel(r"$-\log_{10}(p)$")
@@ -336,7 +347,7 @@ def plot_community_tests() -> None:
         "Dashed line: p = 0.05",
         transform=axes[0].transAxes,
         va="top",
-        fontsize=8,
+        fontsize=_font_size(8),
         color="#555555",
     )
     fig.tight_layout()
@@ -353,7 +364,7 @@ def plot_herbivore_maxn() -> None:
         .to_dict(orient="index")
     )
     rng = np.random.default_rng(20261214)
-    fig, axes = plt.subplots(4, 3, figsize=(13.2, 8.4), squeeze=False)
+    fig, axes = plt.subplots(4, 3, figsize=_figure_size(13.2, 8.4), squeeze=False)
 
     for row, (family, family_label) in enumerate(FAMILIES):
         for col, site in enumerate(SITES):
@@ -387,7 +398,8 @@ def plot_herbivore_maxn() -> None:
             )
             ax.grid(axis="y", color="#E6E6E6", linewidth=0.6)
             if col == 0:
-                ax.set_ylabel(f"{family_label}\nMaxN per video", fontsize=8)
+                family_name = family_label.rsplit("(", 1)[-1].rstrip(")")
+                ax.set_ylabel(family_name, fontsize=_font_size(9))
             else:
                 ax.set_ylabel("")
                 ax.tick_params(axis="y", labelleft=False)
@@ -401,7 +413,7 @@ def plot_herbivore_maxn() -> None:
                     transform=ax.transAxes,
                     ha="right",
                     va="top",
-                    fontsize=8,
+                    fontsize=_font_size(8),
                     fontweight="bold",
                 )
     fig.tight_layout(h_pad=1.0, w_pad=0.8)
@@ -432,7 +444,7 @@ def plot_feeding_rate() -> None:
     data = pd.DataFrame(rows)
     summary = pd.read_csv(ROOT / "results" / "herbivore_analysis" / "herbivore_feeding_responsiveness.csv").set_index("site")
     rng = np.random.default_rng(20261215)
-    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.2), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=_figure_size(13.2, 4.2), sharey=True)
 
     for ax, site in zip(axes, SITES):
         subset = data[data["site"] == site]
@@ -478,7 +490,7 @@ def plot_feeding_rate() -> None:
             transform=ax.transAxes,
             ha="right",
             va="top",
-            fontsize=8,
+            fontsize=_font_size(8),
         )
         ax.grid(axis="y", color="#E6E6E6", linewidth=0.7)
     axes[0].set_ylabel("Feeding annotations / herbivore entries")
@@ -495,7 +507,7 @@ def plot_behavior_events() -> None:
         ("total_feeding_events", "Feeding"),
         ("total_interested_events", "Interested"),
     ]
-    fig, axes = plt.subplots(3, 2, figsize=(13.4, 9.0), squeeze=False)
+    fig, axes = plt.subplots(3, 2, figsize=_figure_size(13.4, 9.0), squeeze=False)
 
     for row, site in enumerate(SITES):
         site_data = data[data["standort"] == site]
@@ -528,11 +540,11 @@ def plot_behavior_events() -> None:
                 transform=ax.transAxes,
                 ha="left",
                 va="top",
-                fontsize=8,
+                fontsize=_font_size(8),
                 bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 2},
             )
             ax.set_xticks(range(len(baits)), [BAIT_LABELS[b] for b in baits])
-            ax.tick_params(axis="x", labelsize=7)
+            ax.tick_params(axis="x", labelsize=_font_size(7))
             ax.set_xlim(-0.5, len(baits) - 0.5)
             ax.set_ylim(bottom=-0.5)
             ax.grid(axis="y", color="#E6E6E6", linewidth=0.6)
@@ -547,7 +559,7 @@ def plot_behavior_events() -> None:
         0.005,
         "Points are videos; black bars show medians. Raw global p-values are not adjusted across sites or behaviours.",
         ha="center",
-        fontsize=8,
+        fontsize=_font_size(8),
         color="#555555",
     )
     fig.tight_layout(rect=(0, 0.04, 1, 1), h_pad=1.5)
@@ -556,6 +568,18 @@ def plot_behavior_events() -> None:
 
 
 def main() -> None:
+    global FIGURE_SCALE, FONT_SCALE, OUT
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--variant", choices=("A", "B"))
+    args = parser.parse_args()
+    if args.variant:
+        FIGURE_SCALE, FONT_SCALE = {
+            "A": (0.70, 1.40),
+            "B": (0.63, 1.65),
+        }[args.variant]
+        OUT = OUT / "readable_versions" / f"version_{args.variant.lower()}"
+
     OUT.mkdir(parents=True, exist_ok=True)
     _style()
     plot_data_coverage()
